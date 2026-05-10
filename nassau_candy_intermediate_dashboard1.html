@@ -1,0 +1,420 @@
+
+<h2 class="sr-only">Nassau Candy Distributor — Intermediate shipping analytics dashboard with sidebar navigation, KPI cards, route leaderboard, geographic choropleth, ship mode analysis, and product breakdowns.</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e8eaf0;line-height:1.5;min-height:100vh}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#161922;border-right:1px solid #252836;flex-shrink:0;display:flex;flex-direction:column;padding:0 0 1rem}
+.sb-brand{padding:1.25rem 1.25rem 1rem;border-bottom:1px solid #252836}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sb-logo-icon{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;flex-shrink:0}
+.sb-logo-text{font-size:14px;font-weight:700;color:#e8eaf0;letter-spacing:-.02em}
+.sb-tagline{font-size:10px;color:#5a5f7a;letter-spacing:.05em;text-transform:uppercase;padding-left:44px}
+.sb-section{padding:.75rem .75rem .25rem;font-size:10px;color:#5a5f7a;letter-spacing:.08em;text-transform:uppercase}
+.sb-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:none;background:transparent;color:#8890b0;font-size:13px;cursor:pointer;border-radius:8px;margin:1px 6px;width:calc(100% - 12px);text-align:left;transition:all .15s}
+.sb-btn i{font-size:16px;width:18px;flex-shrink:0}
+.sb-btn:hover{background:#1e2230;color:#c8cde8}
+.sb-btn.active{background:linear-gradient(135deg,rgba(124,92,252,.2),rgba(167,139,250,.12));color:#a78bfa;border:1px solid rgba(124,92,252,.25)}
+.sb-btn.active i{color:#7c5cfc}
+.sb-divider{border:none;border-top:1px solid #252836;margin:.5rem .75rem}
+.sb-footer{margin-top:auto;padding:.75rem 1rem;font-size:11px;color:#5a5f7a;border-top:1px solid #252836}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1.5rem;background:#161922;border-bottom:1px solid #252836;gap:1rem}
+.topbar-title{font-size:16px;font-weight:700;color:#e8eaf0;letter-spacing:-.02em}
+.topbar-sub{font-size:12px;color:#5a5f7a;margin-top:1px}
+.topbar-chips{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:4px 10px;border-radius:20px;font-weight:600}
+.chip-purple{background:rgba(124,92,252,.18);color:#a78bfa;border:1px solid rgba(124,92,252,.3)}
+.chip-green{background:rgba(52,211,153,.12);color:#34d399;border:1px solid rgba(52,211,153,.25)}
+.chip-amber{background:rgba(251,191,36,.12);color:#fbbf24;border:1px solid rgba(251,191,36,.25)}
+.main{padding:1.25rem;flex:1;overflow:auto}
+.page{display:none}.page.active{display:block}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.25rem}
+.kpi{background:#161922;border:1px solid #252836;border-radius:12px;padding:1rem 1.125rem;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:12px 12px 0 0}
+.kpi.blue::before{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+.kpi.purple::before{background:linear-gradient(90deg,#7c5cfc,#a78bfa)}
+.kpi.green::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.kpi.amber::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.kpi.red::before{background:linear-gradient(90deg,#ef4444,#f87171)}
+.kpi.teal::before{background:linear-gradient(90deg,#14b8a6,#2dd4bf)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.625rem}
+.kpi-label{font-size:11px;color:#5a5f7a;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.kpi-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.kpi-icon.blue{background:rgba(59,130,246,.15);color:#60a5fa}
+.kpi-icon.purple{background:rgba(124,92,252,.15);color:#a78bfa}
+.kpi-icon.green{background:rgba(16,185,129,.15);color:#34d399}
+.kpi-icon.amber{background:rgba(245,158,11,.15);color:#fbbf24}
+.kpi-icon.red{background:rgba(239,68,68,.15);color:#f87171}
+.kpi-icon.teal{background:rgba(20,184,166,.15);color:#2dd4bf}
+.kpi-val{font-size:24px;font-weight:800;color:#e8eaf0;letter-spacing:-.04em;line-height:1}
+.kpi-sub{font-size:11px;color:#5a5f7a;margin-top:5px;display:flex;align-items:center;gap:4px}
+.trend-up{color:#34d399;font-size:11px;font-weight:600}
+.trend-dn{color:#f87171;font-size:11px;font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.card{background:#161922;border:1px solid #252836;border-radius:12px;padding:1.125rem}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.card-title{font-size:13px;font-weight:700;color:#c8cde8;letter-spacing:-.01em}
+.card-badge{font-size:10px;padding:3px 8px;border-radius:10px;font-weight:600}
+.badge-blue{background:rgba(59,130,246,.15);color:#60a5fa}
+.badge-green{background:rgba(16,185,129,.15);color:#34d399}
+.badge-amber{background:rgba(245,158,11,.15);color:#fbbf24}
+.badge-red{background:rgba(239,68,68,.15);color:#f87171}
+.badge-purple{background:rgba(124,92,252,.15);color:#a78bfa}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#8890b0}
+.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.cw{position:relative;width:100%}
+.route-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1e2230}
+.route-item:last-child{border:none}
+.ri-rank{font-size:11px;color:#5a5f7a;min-width:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.ri-info{flex:1;min-width:0}
+.ri-name{font-size:12px;font-weight:600;color:#c8cde8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri-meta{font-size:10px;color:#5a5f7a;margin-top:1px}
+.ri-bar-bg{width:70px;height:5px;background:#1e2230;border-radius:3px;overflow:hidden;flex-shrink:0}
+.ri-bar{height:100%;border-radius:3px;transition:width .3s}
+.ri-val{font-size:11px;color:#8890b0;min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.score-pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;min-width:36px;text-align:center;flex-shrink:0}
+.sp-hi{background:rgba(16,185,129,.18);color:#34d399}
+.sp-mid{background:rgba(245,158,11,.15);color:#fbbf24}
+.sp-lo{background:rgba(239,68,68,.15);color:#f87171}
+.insight{display:flex;gap:8px;align-items:flex-start;background:#1a1d2e;border:1px solid #252836;border-left:3px solid #7c5cfc;border-radius:0 8px 8px 0;padding:10px 12px;font-size:12px;color:#8890b0;margin-top:10px;line-height:1.55}
+.insight i{color:#a78bfa;font-size:15px;flex-shrink:0;margin-top:1px}
+.insight strong{color:#c8cde8;font-weight:700}
+.fact-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #1e2230}
+.fact-row:last-child{border:none}
+.fact-name{font-size:12px;color:#c8cde8;font-weight:600}
+.fact-sub{font-size:10px;color:#5a5f7a}
+.fact-val{font-size:13px;font-weight:700;color:#a78bfa}
+.mini-bar-bg{height:4px;background:#1e2230;border-radius:2px;margin-top:4px;overflow:hidden}
+.mini-bar{height:100%;border-radius:2px}
+</style>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">
+        <div class="sb-logo-icon"><i class="ti ti-candy" aria-hidden="true"></i></div>
+        <div class="sb-logo-text">Nassau Candy</div>
+      </div>
+      <div class="sb-tagline">Route Analytics</div>
+    </div>
+
+    <div class="sb-section">Navigation</div>
+    <button class="sb-btn active" data-page="overview"><i class="ti ti-layout-dashboard" aria-hidden="true"></i> Overview</button>
+    <button class="sb-btn" data-page="routes"><i class="ti ti-route" aria-hidden="true"></i> Route Efficiency</button>
+    <button class="sb-btn" data-page="geo"><i class="ti ti-map-pin" aria-hidden="true"></i> Geographic</button>
+    <button class="sb-btn" data-page="shipmode"><i class="ti ti-package" aria-hidden="true"></i> Ship Modes</button>
+    <button class="sb-btn" data-page="products"><i class="ti ti-shopping-bag" aria-hidden="true"></i> Products</button>
+    <hr class="sb-divider">
+    <div class="sb-section">Factories</div>
+    <button class="sb-btn" onclick="sendPrompt('Analyze Lot\'s O\' Nuts factory performance and bottlenecks')"><i class="ti ti-building-factory" style="color:#3b82f6" aria-hidden="true"></i> Lot's O' Nuts</button>
+    <button class="sb-btn" onclick="sendPrompt('Analyze Wicked Choccy\'s factory shipping efficiency')"><i class="ti ti-building-factory" style="color:#10b981" aria-hidden="true"></i> Wicked Choccy's</button>
+    <button class="sb-btn" onclick="sendPrompt('Why does Sugar Shack have the worst Pacific route score?')"><i class="ti ti-building-factory" style="color:#f59e0b" aria-hidden="true"></i> Sugar Shack</button>
+    <div class="sb-footer">10,194 orders · 2024–2025</div>
+  </aside>
+
+  <div class="content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Shipping Route Intelligence</div>
+        <div class="topbar-sub">Factory-to-customer efficiency analysis · All US regions</div>
+      </div>
+      <div class="topbar-chips">
+        <span class="chip chip-purple"><i class="ti ti-circle-filled" style="font-size:7px" aria-hidden="true"></i> Live data</span>
+        <span class="chip chip-green"><i class="ti ti-check" aria-hidden="true"></i> 10,194 orders</span>
+        <span class="chip chip-amber"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Lead time alert</span>
+      </div>
+    </div>
+
+    <div class="main">
+
+      <!-- OVERVIEW -->
+      <div id="page-overview" class="page active">
+        <div class="kpi-row">
+          <div class="kpi blue">
+            <div class="kpi-top"><span class="kpi-label">Total orders</span><div class="kpi-icon blue"><i class="ti ti-shopping-cart" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">10,194</div>
+            <div class="kpi-sub"><span class="trend-up">+38%</span> vs prior period</div>
+          </div>
+          <div class="kpi purple">
+            <div class="kpi-top"><span class="kpi-label">Avg lead time</span><div class="kpi-icon purple"><i class="ti ti-clock" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">1,321<span style="font-size:13px;font-weight:400;color:#5a5f7a"> d</span></div>
+            <div class="kpi-sub"><span class="trend-dn">+35%</span> 2024 → 2025</div>
+          </div>
+          <div class="kpi green">
+            <div class="kpi-top"><span class="kpi-label">Total sales</span><div class="kpi-icon green"><i class="ti ti-currency-dollar" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">$141.8K</div>
+            <div class="kpi-sub" style="color:#34d399">All 4 regions</div>
+          </div>
+          <div class="kpi amber">
+            <div class="kpi-top"><span class="kpi-label">Gross profit</span><div class="kpi-icon amber"><i class="ti ti-trending-up" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">$93.4K</div>
+            <div class="kpi-sub"><span style="color:#fbbf24;font-weight:700">65.9%</span> margin</div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Monthly orders &amp; lead time</span><span class="card-badge badge-blue">24 months</span></div>
+            <div class="legend">
+              <span class="leg"><span class="leg-dot" style="background:#3b82f6"></span>Orders (bars)</span>
+              <span class="leg"><span class="leg-dot" style="background:#f59e0b;border-radius:0"></span>Lead time line</span>
+            </div>
+            <div class="cw" style="height:210px"><canvas id="c-monthly" role="img" aria-label="Monthly order volume and lead time 2024-2025">Orders grew from ~148/month in Jan 2024 to 848 in Dec 2025. Lead times jumped from ~1,090d to ~1,480d between years.</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Sales by region</span><span class="card-badge badge-purple">$141.8K total</span></div>
+            <div class="legend">
+              <span class="leg"><span class="leg-dot" style="background:#7c5cfc"></span>Pacific $46.3K</span>
+              <span class="leg"><span class="leg-dot" style="background:#3b82f6"></span>Atlantic $41.2K</span>
+              <span class="leg"><span class="leg-dot" style="background:#14b8a6"></span>Interior $32K</span>
+              <span class="leg"><span class="leg-dot" style="background:#f59e0b"></span>Gulf $22.2K</span>
+            </div>
+            <div class="cw" style="height:210px"><canvas id="c-region" role="img" aria-label="Sales by region donut chart">Pacific leads at $46.3K, then Atlantic $41.2K, Interior $32K, Gulf $22.2K.</canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Year-over-year lead time</span><span class="card-badge badge-red">+35% crisis</span></div>
+            <div class="cw" style="height:130px"><canvas id="c-year" role="img" aria-label="Lead time comparison 2024 vs 2025">2024 average 1,092 days; 2025 average 1,479 days.</canvas></div>
+            <div class="insight"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Lead time rose <strong>35%</strong> from 2024 (1,092d avg) to 2025 (1,479d avg) — a critical logistics deterioration requiring immediate investigation.</div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Division split</span><span class="card-badge badge-blue">3 divisions</span></div>
+            <div class="legend">
+              <span class="leg"><span class="leg-dot" style="background:#7c5cfc"></span>Chocolate 96.6%</span>
+              <span class="leg"><span class="leg-dot" style="background:#14b8a6"></span>Other 3.0%</span>
+              <span class="leg"><span class="leg-dot" style="background:#f59e0b"></span>Sugar 0.4%</span>
+            </div>
+            <div class="cw" style="height:130px"><canvas id="c-div" role="img" aria-label="Division breakdown donut">Chocolate dominates at 96.6% of orders.</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUTES -->
+      <div id="page-routes" class="page">
+        <div class="kpi-row" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi green">
+            <div class="kpi-top"><span class="kpi-label">Best route score</span><div class="kpi-icon green"><i class="ti ti-trophy" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">74.5</div>
+            <div class="kpi-sub">Sugar Shack → Gulf</div>
+          </div>
+          <div class="kpi red">
+            <div class="kpi-top"><span class="kpi-label">Worst route score</span><div class="kpi-icon red"><i class="ti ti-alert-circle" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">17.8</div>
+            <div class="kpi-sub">Sugar Shack → Pacific</div>
+          </div>
+          <div class="kpi purple">
+            <div class="kpi-top"><span class="kpi-label">Total routes</span><div class="kpi-icon purple"><i class="ti ti-git-branch" aria-hidden="true"></i></div></div>
+            <div class="kpi-val">20</div>
+            <div class="kpi-sub">5 factories × 4 regions</div>
+          </div>
+        </div>
+        <div class="g3">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">All routes — efficiency leaderboard</span><span class="card-badge badge-purple">scored 0–100</span></div>
+            <div id="route-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Factory avg lead time</span></div>
+            <div class="cw" style="height:200px"><canvas id="c-factory" role="img" aria-label="Average lead time by factory horizontal bar">The Other Factory fastest at 1,280d; Sugar Shack slowest at 1,340d.</canvas></div>
+            <div style="margin-top:1rem">
+              <div class="card-hdr" style="margin-bottom:.5rem"><span class="card-title">Lead time variability</span><span class="card-badge badge-amber">std dev</span></div>
+              <div class="cw" style="height:150px"><canvas id="c-std" role="img" aria-label="Lead time standard deviation by factory">Secret Factory has highest variability at 311 days.</canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GEO -->
+      <div id="page-geo" class="page">
+        <div class="kpi-row" style="grid-template-columns:repeat(4,1fr)">
+          <div class="kpi blue"><div class="kpi-top"><span class="kpi-label">Top state</span><div class="kpi-icon blue"><i class="ti ti-map-pin" aria-hidden="true"></i></div></div><div class="kpi-val" style="font-size:18px">California</div><div class="kpi-sub">2,001 orders</div></div>
+          <div class="kpi green"><div class="kpi-top"><span class="kpi-label">Fastest state</span><div class="kpi-icon green"><i class="ti ti-bolt" aria-hidden="true"></i></div></div><div class="kpi-val" style="font-size:18px">Virginia</div><div class="kpi-sub">1,229d avg</div></div>
+          <div class="kpi red"><div class="kpi-top"><span class="kpi-label">Slowest state</span><div class="kpi-icon red"><i class="ti ti-clock-x" aria-hidden="true"></i></div></div><div class="kpi-val" style="font-size:18px">Tennessee</div><div class="kpi-sub">1,392d avg</div></div>
+          <div class="kpi amber"><div class="kpi-top"><span class="kpi-label">States served</span><div class="kpi-icon amber"><i class="ti ti-world" aria-hidden="true"></i></div></div><div class="kpi-val">20+</div><div class="kpi-sub">Across 4 regions</div></div>
+        </div>
+        <div class="card" style="margin-bottom:12px;padding:.875rem">
+          <div class="card-hdr"><span class="card-title">US shipping volume — choropleth map (darker = more orders)</span></div>
+          <div id="map" style="width:100%;background:#0f1117;border-radius:8px"></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Top 10 states by order volume</span><span class="card-badge badge-blue">count</span></div>
+            <div id="state-vol-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Avg lead time — top 10 states</span><span class="card-badge badge-amber">days</span></div>
+            <div class="cw" style="height:280px"><canvas id="c-state-lt" role="img" aria-label="Average lead time by state horizontal bars">Virginia fastest; Tennessee and Washington slowest.</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHIP MODE -->
+      <div id="page-shipmode" class="page">
+        <div class="kpi-row">
+          <div class="kpi green"><div class="kpi-top"><span class="kpi-label">Standard class</span><div class="kpi-icon green"><i class="ti ti-medal" aria-hidden="true"></i></div></div><div class="kpi-val">1,314<span style="font-size:12px;color:#5a5f7a">d</span></div><div class="kpi-sub" style="color:#34d399">Fastest · 60% share</div></div>
+          <div class="kpi blue"><div class="kpi-top"><span class="kpi-label">Second class</span><div class="kpi-icon blue"><i class="ti ti-circle-2" aria-hidden="true"></i></div></div><div class="kpi-val">1,324<span style="font-size:12px;color:#5a5f7a">d</span></div><div class="kpi-sub">19% of orders</div></div>
+          <div class="kpi amber"><div class="kpi-top"><span class="kpi-label">Same day</span><div class="kpi-icon amber"><i class="ti ti-bolt" aria-hidden="true"></i></div></div><div class="kpi-val">1,333<span style="font-size:12px;color:#5a5f7a">d</span></div><div class="kpi-sub">5% of orders</div></div>
+          <div class="kpi red"><div class="kpi-top"><span class="kpi-label">First class</span><div class="kpi-icon red"><i class="ti ti-crown" aria-hidden="true"></i></div></div><div class="kpi-val">1,338<span style="font-size:12px;color:#5a5f7a">d</span></div><div class="kpi-sub" style="color:#f87171">Slowest · paradox!</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Lead time comparison by ship mode</span></div>
+            <div class="cw" style="height:240px"><canvas id="c-sm-lt" role="img" aria-label="Bar chart comparing average lead time by ship mode">Standard 1314d, Second 1324d, Same Day 1333d, First Class 1338d.</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Order volume share</span></div>
+            <div class="legend">
+              <span class="leg"><span class="leg-dot" style="background:#10b981"></span>Standard 60%</span>
+              <span class="leg"><span class="leg-dot" style="background:#3b82f6"></span>Second 19%</span>
+              <span class="leg"><span class="leg-dot" style="background:#7c5cfc"></span>First 15%</span>
+              <span class="leg"><span class="leg-dot" style="background:#f59e0b"></span>Same Day 5%</span>
+            </div>
+            <div class="cw" style="height:240px"><canvas id="c-sm-share" role="img" aria-label="Order share donut by ship mode">Standard Class dominates at 60% of all 10,194 orders.</canvas></div>
+          </div>
+        </div>
+        <div class="insight">
+          <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+          <strong>Pricing paradox:</strong> Standard Class (cheapest) delivers in <strong>1,314d</strong> while First Class (premium) takes <strong>1,338d</strong> — 24 days longer. This suggests carrier contracts are not enforcing SLA speed tiers. Immediate renegotiation recommended.
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div id="page-products" class="page">
+        <div class="kpi-row" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi purple"><div class="kpi-top"><span class="kpi-label">Top product sales</span><div class="kpi-icon purple"><i class="ti ti-star" aria-hidden="true"></i></div></div><div class="kpi-val" style="font-size:16px">Triple Dazzle</div><div class="kpi-sub">$28.5K revenue</div></div>
+          <div class="kpi green"><div class="kpi-top"><span class="kpi-label">Best margin</span><div class="kpi-icon green"><i class="ti ti-percentage" aria-hidden="true"></i></div></div><div class="kpi-val">71.3%</div><div class="kpi-sub">Nutty Crunch Surprise</div></div>
+          <div class="kpi red"><div class="kpi-top"><span class="kpi-label">Worst margin</span><div class="kpi-icon red"><i class="ti ti-trending-down" aria-hidden="true"></i></div></div><div class="kpi-val">7.7%</div><div class="kpi-sub">Kazookles</div></div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Sales by product</span><span class="card-badge badge-purple">$141.8K total</span></div>
+            <div class="cw" style="height:300px"><canvas id="c-prod-sales" role="img" aria-label="Horizontal bar: sales by product. Triple Dazzle Caramel leads at $28.5K.">Chocolate bars dominate; Kazookles and specialty items are minor.</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">Profit margin %</span><span class="card-badge badge-green">by product</span></div>
+            <div class="legend">
+              <span class="leg"><span class="leg-dot" style="background:#10b981"></span>&gt;65% high</span>
+              <span class="leg"><span class="leg-dot" style="background:#f59e0b"></span>40–65% mid</span>
+              <span class="leg"><span class="leg-dot" style="background:#ef4444"></span>&lt;40% low</span>
+            </div>
+            <div class="cw" style="height:300px"><canvas id="c-prod-margin" role="img" aria-label="Profit margin by product: Hair Toffee 77.8%, Nutty Crunch 71.3%, Kazookles 7.7%">Kazookles lowest at 7.7%; Hair Toffee highest at 77.8%.</canvas></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="card-hdr"><span class="card-title">Avg lead time by product</span><span class="card-badge badge-amber">days · lower is better</span></div>
+          <div class="legend">
+            <span class="leg"><span class="leg-dot" style="background:#10b981"></span>Fastest</span>
+            <span class="leg"><span class="leg-dot" style="background:#7c5cfc"></span>Average</span>
+            <span class="leg"><span class="leg-dot" style="background:#ef4444"></span>Slowest</span>
+          </div>
+          <div class="cw" style="height:180px"><canvas id="c-prod-lt" role="img" aria-label="Lead time by product bar chart. Hair Toffee slowest at 1455 days; Fun Dip fastest at 1273 days.">Most chocolate products cluster around 1,314–1,329 days.</canvas></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const MONTHLY=[{m:'Jan 24',c:148,lt:1067},{m:'Feb 24',c:110,lt:1122},{m:'Mar 24',c:300,lt:1079},{m:'Apr 24',c:295,lt:1106},{m:'May 24',c:282,lt:1102},{m:'Jun 24',c:274,lt:1092},{m:'Jul 24',c:283,lt:1088},{m:'Aug 24',c:320,lt:1093},{m:'Sep 24',c:568,lt:1098},{m:'Oct 24',c:335,lt:1090},{m:'Nov 24',c:644,lt:1092},{m:'Dec 24',c:622,lt:1099},{m:'Jan 25',c:256,lt:1503},{m:'Feb 25',c:190,lt:1479},{m:'Mar 25',c:411,lt:1491},{m:'Apr 25',c:375,lt:1472},{m:'May 25',c:476,lt:1463},{m:'Jun 25',c:451,lt:1472},{m:'Jul 25',c:435,lt:1467},{m:'Aug 25',c:402,lt:1476},{m:'Sep 25',c:831,lt:1478},{m:'Oct 25',c:508,lt:1496},{m:'Nov 25',c:830,lt:1476},{m:'Dec 25',c:848,lt:1481}];
+const ROUTES=[{route:'Sugar Shack → Gulf',count:4,avg_lt:1091,std_lt:210,score:74.5},{route:'The Other Factory → Interior',count:11,avg_lt:1207,std_lt:274,score:59.1},{route:'The Other Factory → Gulf',count:19,avg_lt:1273,std_lt:273,score:50.3},{route:'The Other Factory → Atlantic',count:38,avg_lt:1283,std_lt:262,score:49.0},{route:'Secret Factory → Interior',count:45,avg_lt:1289,std_lt:311,score:48.1},{route:'The Other Factory → Pacific',count:32,avg_lt:1307,std_lt:251,score:45.7},{route:'Secret Factory → Pacific',count:63,avg_lt:1308,std_lt:276,score:45.6},{route:'Wicked Choccys → Gulf',count:663,avg_lt:1309,std_lt:260,score:45.5},{route:'Lots O Nuts → Gulf',count:897,avg_lt:1314,std_lt:267,score:44.8},{route:'Wicked Choccys → Atlantic',count:1197,avg_lt:1316,std_lt:255,score:44.5},{route:'Lots O Nuts → Pacific',count:1813,avg_lt:1318,std_lt:267,score:44.3},{route:'Sugar Shack → Interior',count:8,avg_lt:1319,std_lt:235,score:44.2},{route:'Lots O Nuts → Interior',count:1321,avg_lt:1324,std_lt:258,score:43.4},{route:'Wicked Choccys → Interior',count:950,avg_lt:1325,std_lt:266,score:43.4},{route:'Lots O Nuts → Atlantic',count:1661,avg_lt:1327,std_lt:256,score:43.1},{route:'Wicked Choccys → Pacific',count:1342,avg_lt:1329,std_lt:266,score:42.8},{route:'Secret Factory → Gulf',count:37,avg_lt:1333,std_lt:305,score:42.3},{route:'Secret Factory → Atlantic',count:72,avg_lt:1349,std_lt:281,score:40.1},{route:'Sugar Shack → Atlantic',count:18,avg_lt:1375,std_lt:275,score:36.6},{route:'Sugar Shack → Pacific',count:3,avg_lt:1517,std_lt:210,score:17.8}];
+const STATES=[{state:'California',count:2001,lt:1318},{state:'New York',count:1128,lt:1325},{state:'Texas',count:985,lt:1310},{state:'Pennsylvania',count:587,lt:1324},{state:'Washington',count:506,lt:1361},{state:'Illinois',count:492,lt:1323},{state:'Ohio',count:469,lt:1326},{state:'Florida',count:383,lt:1311},{state:'Michigan',count:255,lt:1301},{state:'Virginia',count:224,lt:1229},{state:'Tennessee',count:183,lt:1392},{state:'Colorado',count:182,lt:1337},{state:'Indiana',count:149,lt:1382},{state:'Oregon',count:124,lt:1268},{state:'North Carolina',count:249,lt:1335}];
+const PRODUCTS=[{p:'Triple Dazzle Caramel',sales:28485,margin:65.3,lt:1326},{p:'Scrumdiddlyumptious',sales:27875,margin:69.4,lt:1321},{p:'Milk Chocolate',sales:26868,margin:64.9,lt:1317},{p:'Fudge Mallows',sales:24890,margin:66.7,lt:1314},{p:'Nutty Crunch Surprise',sales:23575,margin:71.3,lt:1329},{p:'Lickable Wallpaper',sales:7860,margin:50.0,lt:1339},{p:'Kazookles',sales:1206,margin:7.7,lt:1273},{p:'Wonka Gum',sales:598,margin:52.0,lt:1307},{p:'Hair Toffee',sales:77,margin:77.8,lt:1455},{p:'Laffy Taffy',sales:54,margin:62.2,lt:1383}];
+
+Chart.defaults.color='#5a5f7a';
+Chart.defaults.font={family:'Segoe UI,system-ui,sans-serif',size:11};
+
+function mk(id,cfg){const el=document.getElementById(id);if(!el)return;return new Chart(el,cfg);}
+
+function initCharts(){
+  mk('c-monthly',{data:{labels:MONTHLY.map(d=>d.m),datasets:[{type:'bar',data:MONTHLY.map(d=>d.c),backgroundColor:MONTHLY.map((_,i)=>i<12?'#3b82f6':'#7c5cfc'),yAxisID:'y',borderRadius:3,order:2},{type:'line',data:MONTHLY.map(d=>d.lt),borderColor:'#f59e0b',backgroundColor:'transparent',yAxisID:'y1',tension:.35,pointRadius:0,borderWidth:2.5,order:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},autoSkip:true,maxTicksLimit:12},grid:{color:'#1e2230'}},y:{ticks:{font:{size:10}},grid:{color:'#1e2230'},title:{display:true,text:'Orders',color:'#5a5f7a',font:{size:10}}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{font:{size:10},color:'#f59e0b'},title:{display:true,text:'Lead time (d)',color:'#f59e0b',font:{size:10}}}}}});
+
+  mk('c-region',{type:'doughnut',data:{labels:['Pacific','Atlantic','Interior','Gulf'],datasets:[{data:[46302,41197,32038,22247],backgroundColor:['#7c5cfc','#3b82f6','#14b8a6','#f59e0b'],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}});
+
+  mk('c-year',{type:'bar',data:{labels:['2024','2025'],datasets:[{data:[1092,1479],backgroundColor:['#3b82f6','#ef4444'],borderRadius:6,barThickness:40}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:900,max:1600,ticks:{font:{size:10}},grid:{color:'#1e2230'}},y:{ticks:{font:{size:12,weight:'bold'}},grid:{display:false}}}}});
+
+  mk('c-div',{type:'doughnut',data:{labels:['Chocolate','Other','Sugar'],datasets:[{data:[9844,310,40],backgroundColor:['#7c5cfc','#14b8a6','#f59e0b'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false}}}});
+
+  const rl=document.getElementById('route-list');
+  ROUTES.forEach((r,i)=>{
+    const cls=r.score>=50?'sp-hi':r.score>=40?'sp-mid':'sp-lo';
+    const bc=r.score>=50?'#10b981':r.score>=40?'#f59e0b':'#ef4444';
+    rl.innerHTML+=`<div class="route-item"><span class="ri-rank">${i+1}</span><div class="ri-info"><div class="ri-name">${r.route}</div><div class="ri-meta">${r.count.toLocaleString()} orders &middot; &plusmn;${r.std_lt}d var</div></div><div class="ri-bar-bg"><div class="ri-bar" style="width:${r.score}%;background:${bc}"></div></div><span class="ri-val">${r.avg_lt}d</span><span class="score-pill ${cls}">${r.score}</span></div>`;
+  });
+
+  const facs=[{f:'The Other Factory',lt:1280},{f:'Wicked Choccys',lt:1321},{f:'Lots O Nuts',lt:1321},{f:'Secret Factory',lt:1322},{f:'Sugar Shack',lt:1340}];
+  mk('c-factory',{type:'bar',data:{labels:facs.map(f=>f.f),datasets:[{data:facs.map(f=>f.lt),backgroundColor:['#10b981','#3b82f6','#7c5cfc','#14b8a6','#ef4444'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:1220,max:1380,ticks:{font:{size:10}},grid:{color:'#1e2230'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  const facStd=[{f:'Sugar Shack',std:210},{f:'The Other Factory',std:262},{f:'Wicked Choccys',std:261},{f:'Lots O Nuts',std:262},{f:'Secret Factory',std:293}];
+  mk('c-std',{type:'bar',data:{labels:facStd.map(f=>f.f),datasets:[{data:facStd.map(f=>f.std),backgroundColor:facStd.map(f=>f.std>280?'#ef4444':'#7c5cfc'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}},grid:{display:false}},y:{ticks:{font:{size:10}},grid:{color:'#1e2230'},title:{display:true,text:'Std dev (days)',color:'#5a5f7a',font:{size:10}}}}}});
+
+  const svl=document.getElementById('state-vol-list');
+  const maxCt=2001;
+  STATES.slice(0,10).forEach((s,i)=>{const ltc=s.lt<1300?'#10b981':s.lt<1350?'#7c5cfc':'#ef4444';svl.innerHTML+=`<div class="route-item"><span class="ri-rank">${i+1}</span><div class="ri-info"><div class="ri-name">${s.state}</div><div class="ri-meta">${s.lt}d avg lead time</div></div><div class="ri-bar-bg"><div class="ri-bar" style="width:${Math.round(s.count/maxCt*100)}%;background:${ltc}"></div></div><span class="ri-val">${s.count.toLocaleString()}</span></div>`;});
+
+  const stSorted=[...STATES].sort((a,b)=>a.lt-b.lt).slice(0,10);
+  mk('c-state-lt',{type:'bar',data:{labels:stSorted.map(s=>s.state),datasets:[{data:stSorted.map(s=>s.lt),backgroundColor:stSorted.map(s=>s.lt<1300?'#10b981':s.lt<1350?'#7c5cfc':'#ef4444'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:1150,max:1430,ticks:{font:{size:10}},grid:{color:'#1e2230'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  mk('c-sm-lt',{type:'bar',data:{labels:['Standard','Second','Same Day','First Class'],datasets:[{data:[1314,1324,1333,1338],backgroundColor:['#10b981','#3b82f6','#f59e0b','#ef4444'],borderRadius:7,barThickness:44}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:12}},grid:{display:false}},y:{min:1280,max:1360,ticks:{font:{size:10}},grid:{color:'#1e2230'},title:{display:true,text:'Avg lead time (days)',color:'#5a5f7a',font:{size:10}}}}}});
+
+  mk('c-sm-share',{type:'doughnut',data:{labels:['Standard','Second Class','First Class','Same Day'],datasets:[{data:[6120,1979,1548,547],backgroundColor:['#10b981','#3b82f6','#7c5cfc','#f59e0b'],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false}}}});
+
+  mk('c-prod-sales',{type:'bar',data:{labels:PRODUCTS.map(p=>p.p),datasets:[{data:PRODUCTS.map(p=>p.sales),backgroundColor:['#7c5cfc','#7c5cfc','#7c5cfc','#7c5cfc','#7c5cfc','#3b82f6','#ef4444','#3b82f6','#f59e0b','#f59e0b'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},callback:v=>'$'+(v>=1000?Math.round(v/1000)+'K':v)},grid:{color:'#1e2230'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  mk('c-prod-margin',{type:'bar',data:{labels:PRODUCTS.map(p=>p.p),datasets:[{data:PRODUCTS.map(p=>p.margin),backgroundColor:PRODUCTS.map(p=>p.margin>65?'#10b981':p.margin>40?'#f59e0b':'#ef4444'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{max:100,ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'#1e2230'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+
+  const ltVals=PRODUCTS.map(p=>p.lt),minLt=Math.min(...ltVals),maxLt=Math.max(...ltVals);
+  mk('c-prod-lt',{type:'bar',data:{labels:PRODUCTS.map(p=>p.p),datasets:[{data:ltVals,backgroundColor:ltVals.map(v=>v===minLt?'#10b981':v===maxLt?'#ef4444':'#7c5cfc'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},autoSkip:false,maxRotation:28},grid:{display:false}},y:{min:1200,max:1500,ticks:{font:{size:10}},grid:{color:'#1e2230'}}}}});
+}
+
+window.mapDrawn=false;
+function drawMap(){
+  window.mapDrawn=true;
+  const sd={};
+  STATES.forEach(s=>sd[s.state]=s);
+  const allData=[...STATES];
+  const maxV=2001;
+  const colorScale=d3.scaleSequential().domain([0,maxV]).interpolator(d3.interpolate('#1a1d2e','#7c5cfc'));
+  const svg=d3.select('#map').append('svg').attr('viewBox','0 0 960 560').attr('width','100%');
+  const path=d3.geoPath(d3.geoAlbersUsa().scale(1200).translate([480,280]));
+  const tip=d3.select(document.body).append('div').style('position','fixed').style('background','#1a1d2e').style('color','#e8eaf0').style('border','1px solid #252836').style('border-radius','8px').style('padding','10px 14px').style('font-size','12px').style('font-family','Segoe UI,system-ui,sans-serif').style('pointer-events','none').style('opacity',0).style('z-index',9999).style('max-width','180px');
+  d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us=>{
+    svg.selectAll('path').data(topojson.feature(us,us.objects.states).features).join('path')
+      .attr('d',path).attr('fill',d=>{const s=sd[d.properties.name];return s?colorScale(s.count):'#1a1d2e';})
+      .attr('stroke','#252836').attr('stroke-width',0.6).style('cursor','pointer')
+      .on('mousemove',(ev,d)=>{const s=sd[d.properties.name];tip.html(s?`<strong style="display:block;margin-bottom:3px;color:#a78bfa">${d.properties.name}</strong><span style="color:#5a5f7a">Orders:</span> <strong style="color:#e8eaf0">${s.count.toLocaleString()}</strong><br><span style="color:#5a5f7a">Lead time:</span> <strong style="color:#e8eaf0">${s.lt}d</strong>`:`<strong style="color:#5a5f7a">${d.properties.name}</strong><br><span style="color:#5a5f7a">No data</span>`).style('left',(ev.clientX+12)+'px').style('top',(ev.clientY-10)+'px').style('opacity',1);})
+      .on('mouseleave',()=>tip.style('opacity',0));
+    const defs=svg.append('defs');
+    const lg=defs.append('linearGradient').attr('id','lg-g').attr('x1','0%').attr('x2','100%');
+    lg.append('stop').attr('offset','0%').attr('stop-color','#1a1d2e');
+    lg.append('stop').attr('offset','100%').attr('stop-color','#7c5cfc');
+    svg.append('rect').attr('x',660).attr('y',510).attr('width',200).attr('height',8).attr('rx',4).attr('fill','url(#lg-g)');
+    svg.append('text').attr('x',660).attr('y',503).attr('font-size',10).attr('fill','#5a5f7a').attr('font-family','Segoe UI,sans-serif').text('0');
+    svg.append('text').attr('x',860).attr('y',503).attr('text-anchor','end').attr('font-size',10).attr('fill','#5a5f7a').attr('font-family','Segoe UI,sans-serif').text('2,001 orders');
+    const factories=[{n:"Lot's O' Nuts",lat:32.88,lng:-111.77,c:'#3b82f6'},{n:"Wicked Choccy's",lat:32.08,lng:-81.09,c:'#10b981'},{n:"Sugar Shack",lat:48.12,lng:-96.18,c:'#f59e0b'},{n:"Secret Factory",lat:41.45,lng:-90.57,c:'#a78bfa'},{n:"The Other Factory",lat:35.12,lng:-89.97,c:'#ef4444'}];
+    const proj=d3.geoAlbersUsa().scale(1200).translate([480,280]);
+    factories.forEach(f=>{const coords=proj([f.lng,f.lat]);if(!coords)return;svg.append('circle').attr('cx',coords[0]).attr('cy',coords[1]).attr('r',7).attr('fill',f.c).attr('stroke','#0f1117').attr('stroke-width',2);svg.append('text').attr('x',coords[0]).attr('y',coords[1]-13).attr('text-anchor','middle').attr('font-size',9).attr('fill',f.c).attr('font-family','Segoe UI,sans-serif').attr('font-weight','bold').text(f.n);});
+  });
+}
+
+document.querySelectorAll('.sb-btn[data-page]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.sb-btn[data-page]').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    b.classList.add('active');
+    const pg=document.getElementById('page-'+b.dataset.page);
+    if(pg)pg.classList.add('active');
+    if(b.dataset.page==='geo'&&!window.mapDrawn)drawMap();
+  });
+});
+
+setTimeout(initCharts,80);
+</script>
